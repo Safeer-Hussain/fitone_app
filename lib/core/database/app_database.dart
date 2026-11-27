@@ -20,7 +20,28 @@ class AppDatabase {
     final docsDir = await getApplicationDocumentsDirectory();
     final dbPath = p.join(docsDir.path, 'fitone_core.db');
 
-    return await openDatabase(dbPath, version: 1, onCreate: _onCreate);
+    return await openDatabase(
+      dbPath,
+      version: 2,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      const statements = [
+        "ALTER TABLE workout_sets ADD COLUMN set_type TEXT DEFAULT 'normal'",
+        'ALTER TABLE workout_sets ADD COLUMN link_id TEXT',
+        'ALTER TABLE workout_sets ADD COLUMN sub_stage INTEGER DEFAULT 0',
+        'ALTER TABLE workout_sets ADD COLUMN tag_label TEXT',
+      ];
+      for (final sql in statements) {
+        try {
+          await db.execute(sql);
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -59,6 +80,10 @@ class AppDatabase {
         rpe REAL NOT NULL,
         is_completed INTEGER NOT NULL,
         timestamp INTEGER NOT NULL,
+        set_type TEXT DEFAULT 'normal',
+        link_id TEXT,
+        sub_stage INTEGER DEFAULT 0,
+        tag_label TEXT,
         FOREIGN KEY (workout_id) REFERENCES workouts (id) ON DELETE CASCADE
       )
     ''');

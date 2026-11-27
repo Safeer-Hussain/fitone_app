@@ -8,6 +8,7 @@ import '../../../domain/entities/exercise.dart';
 import '../stores/exercise_store.dart';
 import '../stores/workout_logger_store.dart';
 import '../widgets/barbell_plate_calculator_sheet.dart';
+import '../widgets/barbell_warmup_calculator_sheet.dart';
 import '../widgets/one_rm_calculator_sheet.dart';
 import '../widgets/powerlifting_calculator_sheet.dart';
 import '../widgets/rest_timer_dialog.dart';
@@ -500,7 +501,7 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -512,9 +513,9 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                     exercises: exercises,
                     initialExerciseId: _selectedExerciseId,
                   ),
-                  icon: const Icon(Icons.layers_outlined, size: 16),
+                  icon: const Icon(Icons.layers_outlined, size: 15),
                   label: const Text(
-                    'Superset / Drop Set',
+                    'Superset / Drop',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -522,7 +523,7 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 12,
+                      vertical: 10,
                     ),
                     side: BorderSide(color: colorScheme.outlineVariant),
                   ),
@@ -530,25 +531,62 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: ElevatedButton.icon(
-                  key: const ValueKey('workout_log_set_button'),
-                  onPressed: _logSet,
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text(
-                    'Log Set',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('workout_warmup_inline_launcher'),
+                  onPressed: () => BarbellWarmupCalculatorSheet.show(
+                    context,
+                    initialWeight:
+                        double.tryParse(_weightController.text) ?? _inputWeight,
+                    initialReps:
+                        int.tryParse(_repsController.text) ?? _inputReps,
+                    unit: unit,
+                    onApplyWarmupPlan: (plan) => _loggerStore.addWarmupSequence(
+                      exerciseId: _selectedExerciseId,
+                      plan: plan,
                     ),
+                  ),
+                  icon: Icon(
+                    Icons.local_fire_department_outlined,
+                    size: 15,
+                    color: colorScheme.tertiary,
+                  ),
+                  label: const Text(
+                    'Warmup Sets',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                    side: BorderSide(color: colorScheme.outlineVariant),
                   ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              key: const ValueKey('workout_log_set_button'),
+              onPressed: _logSet,
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text(
+                'Log Set',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colorScheme.primary,
+                foregroundColor: colorScheme.onPrimary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -599,6 +637,8 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                     ? colorScheme.primary.withValues(alpha: 0.4)
                     : set.setType == SetType.dropSet
                     ? colorScheme.secondary.withValues(alpha: 0.4)
+                    : set.setType == SetType.warmup
+                    ? colorScheme.tertiary.withValues(alpha: 0.4)
                     : colorScheme.outlineVariant,
               ),
             ),
@@ -613,6 +653,8 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                         ? colorScheme.primaryContainer
                         : set.setType == SetType.dropSet
                         ? colorScheme.secondaryContainer
+                        : set.setType == SetType.warmup
+                        ? colorScheme.tertiaryContainer
                         : colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(6),
                   ),
@@ -625,6 +667,8 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                           ? colorScheme.onPrimaryContainer
                           : set.setType == SetType.dropSet
                           ? colorScheme.onSecondaryContainer
+                          : set.setType == SetType.warmup
+                          ? colorScheme.onTertiaryContainer
                           : colorScheme.onSurface,
                     ),
                   ),
@@ -658,6 +702,8 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                               decoration: BoxDecoration(
                                 color: set.setType == SetType.superset
                                     ? colorScheme.primaryContainer
+                                    : set.setType == SetType.warmup
+                                    ? colorScheme.tertiaryContainer
                                     : colorScheme.secondaryContainer,
                                 borderRadius: BorderRadius.circular(4),
                               ),
@@ -668,6 +714,8 @@ class _WorkoutLoggerViewState extends State<WorkoutLoggerView> {
                                   fontWeight: FontWeight.bold,
                                   color: set.setType == SetType.superset
                                       ? colorScheme.onPrimaryContainer
+                                      : set.setType == SetType.warmup
+                                      ? colorScheme.onTertiaryContainer
                                       : colorScheme.onSecondaryContainer,
                                 ),
                               ),

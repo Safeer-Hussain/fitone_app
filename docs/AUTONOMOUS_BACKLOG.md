@@ -30,7 +30,7 @@ This document maintains 25 high-value engineering upgrades for the Fitone mobile
 - [x] **Sprint 08: Water Intake Goal Auto-Adjustment Engine**
   - Dynamically calculate and adjust the daily water target based on running distance logged today (+350ml per 5km) and wearable ambient skin temperature delta.
 
-- [ ] **Sprint 09: Barbell Warmup Set Auto-Calculator**
+- [x] **Sprint 09: Barbell Warmup Set Auto-Calculator**
   - Given a target working weight and rep goal, automatically generate standard ramp-up warmup sets (Empty bar x 10, 40% x 5, 60% x 3, 75% x 2, 85% x 1) with plate breakdowns.
 
 - [ ] **Sprint 10: Biometric Sleep Debt Calculator**

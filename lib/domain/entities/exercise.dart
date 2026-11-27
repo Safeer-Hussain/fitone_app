@@ -44,7 +44,7 @@ class Exercise {
   }
 }
 
-enum SetType { normal, superset, dropSet }
+enum SetType { normal, superset, dropSet, warmup }
 
 class WorkoutSet {
   final String id;

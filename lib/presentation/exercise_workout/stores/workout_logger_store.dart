@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:mobx/mobx.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../domain/entities/barbell_plate.dart';
+import '../../../domain/entities/barbell_warmup.dart';
 import '../../../domain/entities/exercise.dart';
 import '../../../domain/entities/superset_config.dart';
 import '../../../domain/repositories/workout_repository.dart';
@@ -204,6 +206,53 @@ class WorkoutLoggerStore {
     });
   }
 
+  void addWarmupSequence({
+    required String exerciseId,
+    required BarbellWarmupPlan plan,
+  }) {
+    if (_activeSession.value == null) {
+      startWorkout();
+    }
+
+    final currentSets = _activeSession.value!.sets;
+    final linkId =
+        'wu_${DateTime.now().millisecondsSinceEpoch}_${const Uuid().v4().substring(0, 6)}';
+    final baseSetNumber =
+        currentSets.where((s) => s.exerciseId == exerciseId).length + 1;
+
+    final newSets = <WorkoutSet>[];
+    for (var i = 0; i < plan.warmupSets.length; i++) {
+      final warmup = plan.warmupSets[i];
+      final weightKg = plan.unit == BarbellUnit.lbs
+          ? double.parse((warmup.weight * 0.453592).toStringAsFixed(2))
+          : warmup.weight;
+
+      newSets.add(
+        WorkoutSet(
+          id: const Uuid().v4(),
+          workoutId: _activeSession.value!.id,
+          exerciseId: exerciseId,
+          setNumber: baseSetNumber + i,
+          weightKg: weightKg,
+          reps: warmup.reps,
+          rpe: 4.5 + (i * 0.75),
+          isCompleted: false,
+          timestamp: DateTime.now().add(Duration(seconds: i)),
+          setType: SetType.warmup,
+          linkId: linkId,
+          subStage: i,
+          tagLabel: warmup.shortLabel,
+        ),
+      );
+    }
+
+    runInAction(() {
+      currentSets.addAll(newSets);
+      _recalculateSessionTotals();
+      _activeSession.reportChanged();
+    });
+  }
+
   void startTransitionTimer({
     required int seconds,
     required String targetName,
@@ -267,6 +316,9 @@ class WorkoutLoggerStore {
         } else {
           startRestTimer(90);
         }
+      } else if (set.setType == SetType.warmup) {
+        final restSecs = set.subStage < 4 ? 45 + (set.subStage * 15) : 90;
+        startRestTimer(restSecs);
       } else {
         startRestTimer(90);
       }

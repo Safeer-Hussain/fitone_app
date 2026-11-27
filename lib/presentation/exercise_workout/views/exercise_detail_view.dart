@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../domain/entities/exercise.dart';
 import '../stores/workout_logger_store.dart';
 import '../widgets/barbell_plate_calculator_sheet.dart';
+import '../widgets/barbell_warmup_calculator_sheet.dart';
 import '../widgets/one_rm_calculator_sheet.dart';
 import '../widgets/powerlifting_calculator_sheet.dart';
 import 'workout_logger_view.dart';
@@ -202,6 +203,24 @@ class ExerciseDetailView extends StatelessWidget {
             onPressed: () => PowerliftingCalculatorSheet.show(context),
             icon: const Icon(Icons.sports_score_rounded, size: 18),
             label: const Text('Wilks & DOTS Score Calculator'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colorScheme.onSurface,
+              side: BorderSide(color: colorScheme.outlineVariant),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            key: const ValueKey('open_warmup_calculator_detail_button'),
+            onPressed: () => BarbellWarmupCalculatorSheet.show(context),
+            icon: const Icon(Icons.local_fire_department_rounded, size: 18),
+            label: const Text('Barbell Warmup Auto-Calculator'),
             style: OutlinedButton.styleFrom(
               foregroundColor: colorScheme.onSurface,
               side: BorderSide(color: colorScheme.outlineVariant),

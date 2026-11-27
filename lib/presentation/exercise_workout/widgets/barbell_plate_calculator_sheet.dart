@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:fitone/core/utils/app_feedback.dart';
 import 'package:fitone/domain/entities/barbell_plate.dart';
 
+import 'barbell_warmup_calculator_sheet.dart';
+
 class BarbellPlateCalculatorSheet extends StatefulWidget {
   final double initialWeight;
   final String unit;
@@ -220,7 +222,21 @@ class _BarbellPlateCalculatorSheetState
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: const ValueKey('btn_open_warmup_from_plate_calc'),
+                      onPressed: () => BarbellWarmupCalculatorSheet.show(
+                        context,
+                        initialWeight: _targetWeight,
+                        unit: unitStr,
+                      ),
+                      icon: Icon(
+                        Icons.local_fire_department_rounded,
+                        color: colorScheme.tertiary,
+                        size: 20,
+                      ),
+                      tooltip: 'Generate Warmup Sets',
+                    ),
                     OutlinedButton(
                       onPressed: _toggleUnit,
                       style: OutlinedButton.styleFrom(
