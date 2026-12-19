@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/injection.dart';
 import '../../../core/utils/app_feedback.dart';
+import '../stores/dashboard_store.dart';
+import 'sleep_debt_sheet.dart';
 
 class SleepArchitectureCard extends StatelessWidget {
   final int sleepScore;
   final String currentStage;
   final bool isCompact;
+  final DashboardStore? store;
 
   const SleepArchitectureCard({
     super.key,
     this.sleepScore = 88,
     this.currentStage = 'DEEP',
     this.isCompact = false,
+    this.store,
   });
+
+  DashboardStore? get _resolvedStore =>
+      store ??
+      (sl.isRegistered<DashboardStore>() ? sl<DashboardStore>() : null);
 
   @override
   Widget build(BuildContext context) {
@@ -32,35 +41,80 @@ class SleepArchitectureCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'SLEEP ARCHITECTURE',
-                    style: TextStyle(
-                      fontSize: isCompact ? 10 : 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      'SLEEP ARCHITECTURE',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isCompact ? 10 : 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isCompact ? 6 : 8,
-                      vertical: isCompact ? 2 : 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: purpleAccent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: purpleAccent.withValues(alpha: 0.3),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_resolvedStore != null) ...[
+                        InkWell(
+                          key: const ValueKey('chip_open_sleep_debt_from_arch'),
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => SleepDebtSheet.show(
+                            context,
+                            store: _resolvedStore!,
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 6 : 8,
+                              vertical: isCompact ? 2 : 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.secondary.withValues(
+                                alpha: 0.14,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: colorScheme.secondary.withValues(
+                                  alpha: 0.35,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              '14d Debt',
+                              style: TextStyle(
+                                color: colorScheme.secondary,
+                                fontSize: isCompact ? 9 : 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isCompact ? 6 : 8,
+                          vertical: isCompact ? 2 : 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: purpleAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: purpleAccent.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          'Score $sleepScore',
+                          style: const TextStyle(
+                            color: purpleAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      'Score $sleepScore',
-                      style: const TextStyle(
-                        color: purpleAccent,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -248,6 +302,23 @@ class SleepArchitectureCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (_resolvedStore != null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          SleepDebtSheet.show(context, store: _resolvedStore!);
+                        },
+                        icon: const Icon(Icons.analytics_outlined, size: 18),
+                        label: const Text('Open 14-Day Sleep Debt Calculator'),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: colorScheme.outlineVariant),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(

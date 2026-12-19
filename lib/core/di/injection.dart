@@ -9,12 +9,14 @@ import '../../data/repositories/workout_repository_impl.dart';
 import '../../data/repositories/nutrition_repository_impl.dart';
 import '../../data/repositories/running_repository_impl.dart';
 import '../../data/repositories/ai_coach_repository_impl.dart';
+import '../../data/repositories/sleep_repository_impl.dart';
 import '../../data/repositories/social_repository_impl.dart';
 import '../../domain/repositories/ring_repository.dart';
 import '../../domain/repositories/workout_repository.dart';
 import '../../domain/repositories/nutrition_repository.dart';
 import '../../domain/repositories/running_repository.dart';
 import '../../domain/repositories/ai_coach_repository.dart';
+import '../../domain/repositories/sleep_repository.dart';
 import '../../domain/repositories/social_repository.dart';
 import '../../presentation/dashboard/stores/dashboard_store.dart';
 import '../../presentation/exercise_workout/stores/exercise_store.dart';
@@ -62,11 +64,12 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<SocialRepository>(
     () => SocialRepositoryImpl(dio: sl()),
   );
+  sl.registerLazySingleton<SleepRepository>(() => const SleepRepositoryImpl());
 
   // Stores
   sl.registerLazySingleton<ThemeStore>(() => ThemeStore());
   sl.registerLazySingleton<DashboardStore>(
-    () => DashboardStore(ringRepository: sl()),
+    () => DashboardStore(ringRepository: sl(), sleepRepository: sl()),
   );
   sl.registerLazySingleton<ExerciseStore>(
     () => ExerciseStore(workoutRepository: sl()),

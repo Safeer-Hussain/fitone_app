@@ -4,6 +4,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../domain/entities/sleep_debt.dart';
+
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._internal();
   static Database? _database;
@@ -22,7 +24,7 @@ class AppDatabase {
 
     return await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -40,6 +42,31 @@ class AppDatabase {
         try {
           await db.execute(sql);
         } catch (_) {}
+      }
+    }
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS sleep_logs (
+          id TEXT PRIMARY KEY,
+          date_str TEXT NOT NULL,
+          hours_slept REAL NOT NULL,
+          deep_hours REAL NOT NULL,
+          rem_hours REAL NOT NULL,
+          sleep_efficiency_pct INTEGER NOT NULL,
+          hrv_ms INTEGER NOT NULL,
+          timestamp INTEGER NOT NULL
+        )
+      ''');
+      final existing = await db.query('sleep_logs', limit: 1);
+      if (existing.isEmpty) {
+        final defaults = SleepDebtCalculator.generateDefault14DayLogs();
+        for (final log in defaults) {
+          await db.insert(
+            'sleep_logs',
+            log.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
       }
     }
   }
@@ -154,6 +181,19 @@ class AppDatabase {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE sleep_logs (
+        id TEXT PRIMARY KEY,
+        date_str TEXT NOT NULL,
+        hours_slept REAL NOT NULL,
+        deep_hours REAL NOT NULL,
+        rem_hours REAL NOT NULL,
+        sleep_efficiency_pct INTEGER NOT NULL,
+        hrv_ms INTEGER NOT NULL,
+        timestamp INTEGER NOT NULL
+      )
+    ''');
+
     await _seedDatabase(db);
   }
 
@@ -188,6 +228,11 @@ class AppDatabase {
     final posts = _getInitialSocialPosts();
     for (final post in posts) {
       batch.insert('social_posts', post);
+    }
+
+    final sleepLogs = SleepDebtCalculator.generateDefault14DayLogs();
+    for (final sleep in sleepLogs) {
+      batch.insert('sleep_logs', sleep.toMap());
     }
 
     await batch.commit(noResult: true);

@@ -9,6 +9,7 @@ import '../widgets/ecg_waveform_card.dart';
 import '../widgets/hrv_trend_card.dart';
 import '../widgets/readiness_ring.dart';
 import '../widgets/sleep_architecture_card.dart';
+import '../widgets/sleep_debt_card.dart';
 import '../widgets/telemetry_csv_export_dialog.dart';
 
 class DashboardView extends StatefulWidget {
@@ -106,7 +107,12 @@ class _DashboardViewState extends State<DashboardView> {
                                 isCompact: true,
                               ),
                               const SizedBox(height: 8),
-                              const SleepArchitectureCard(isCompact: true),
+                              SleepArchitectureCard(
+                                store: _store,
+                                isCompact: true,
+                              ),
+                              const SizedBox(height: 8),
+                              SleepDebtCard(store: _store, isCompact: true),
                               const SizedBox(height: 8),
                               const HrvTrendCard(isCompact: true),
                             ],
@@ -142,7 +148,9 @@ class _DashboardViewState extends State<DashboardView> {
                     signalQuality: signal,
                   ),
                   const SizedBox(height: 14),
-                  const SleepArchitectureCard(),
+                  SleepArchitectureCard(store: _store),
+                  const SizedBox(height: 14),
+                  SleepDebtCard(store: _store),
                   const SizedBox(height: 14),
                   const HrvTrendCard(),
                   const SizedBox(height: 24),

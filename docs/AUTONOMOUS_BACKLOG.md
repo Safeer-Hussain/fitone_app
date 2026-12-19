@@ -33,7 +33,7 @@ This document maintains 25 high-value engineering upgrades for the Fitone mobile
 - [x] **Sprint 09: Barbell Warmup Set Auto-Calculator**
   - Given a target working weight and rep goal, automatically generate standard ramp-up warmup sets (Empty bar x 10, 40% x 5, 60% x 3, 75% x 2, 85% x 1) with plate breakdowns.
 
-- [ ] **Sprint 10: Biometric Sleep Debt Calculator**
+- [x] **Sprint 10: Biometric Sleep Debt Calculator**
   - Compute cumulative 14-day sleep debt by comparing nightly sleep hours against the athlete's 8-hour baseline, projecting cognitive and muscular recovery impact.
 
 - [ ] **Sprint 11: Micronutrient Tracker (Electrolytes & Fiber)**

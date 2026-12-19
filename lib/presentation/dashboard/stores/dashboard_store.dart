@@ -5,12 +5,17 @@ import 'package:mobx/mobx.dart';
 
 import '../../../core/utils/telemetry_csv_exporter.dart';
 import '../../../domain/entities/ring_telemetry.dart';
+import '../../../domain/entities/sleep_debt.dart';
 import '../../../domain/repositories/ring_repository.dart';
+import '../../../domain/repositories/sleep_repository.dart';
 
 class DashboardStore {
   final RingRepository ringRepository;
+  final SleepRepository? sleepRepository;
 
-  DashboardStore({required this.ringRepository});
+  DashboardStore({required this.ringRepository, this.sleepRepository}) {
+    _seedInMemorySleepIfEmpty();
+  }
 
   final _isLoading = Observable<bool>(false);
   bool get isLoading => _isLoading.value;
@@ -42,12 +47,131 @@ class DashboardStore {
   final _readinessScore = Observable<int>(89);
   int get readinessScore => _readinessScore.value;
 
+  // --- Biometric Sleep Debt Calculator Observables ---
+  final _sleepBaselineHours = Observable<double>(
+    SleepDebtCalculator.defaultBaselineHours,
+  );
+  double get sleepBaselineHours => _sleepBaselineHours.value;
+
+  final _sleepLogs = ObservableList<NightlySleepLog>();
+  List<NightlySleepLog> get sleepLogs => _sleepLogs;
+
+  final _sleepDebtReport = Observable<SleepDebtReport?>(null);
+  SleepDebtReport get sleepDebtReport =>
+      _sleepDebtReport.value ??
+      SleepDebtCalculator.calculate(
+        logs: _sleepLogs.toList(),
+        baselineHours: _sleepBaselineHours.value,
+      );
+
   StreamSubscription<RingTelemetry>? _telemetrySub;
+
+  void _seedInMemorySleepIfEmpty() {
+    if (_sleepLogs.isEmpty) {
+      final defaults = SleepDebtCalculator.generateDefault14DayLogs();
+      _sleepLogs.addAll(defaults);
+      _recalculateSleepDebt();
+    }
+  }
 
   void initialize() {
     _startTelemetrySubscription();
     scanDevices();
     loadHistoricalTelemetry();
+    loadSleepHistory();
+  }
+
+  Future<void> loadSleepHistory({int days = 14}) async {
+    if (sleepRepository == null) {
+      _seedInMemorySleepIfEmpty();
+      _recalculateSleepDebt();
+      return;
+    }
+
+    try {
+      final logs = await sleepRepository!.getRecentSleepLogs(days: days);
+      if (logs.isNotEmpty) {
+        runInAction(() {
+          _sleepLogs.clear();
+          _sleepLogs.addAll(logs);
+          _recalculateSleepDebt();
+        });
+      }
+    } catch (_) {
+      _seedInMemorySleepIfEmpty();
+    }
+  }
+
+  void setSleepBaselineHours(double hours) {
+    final safe = double.parse(hours.clamp(6.0, 10.5).toStringAsFixed(1));
+    runInAction(() {
+      _sleepBaselineHours.value = safe;
+      _recalculateSleepDebt();
+    });
+  }
+
+  Future<void> logNightlySleep({
+    required String dateStr,
+    required double hoursSlept,
+    double? deepHours,
+    double? remHours,
+    int sleepEfficiencyPct = 90,
+    int? hrvMs,
+  }) async {
+    final safeHours = double.parse(
+      hoursSlept.clamp(0.5, 16.0).toStringAsFixed(2),
+    );
+    final log = NightlySleepLog(
+      id: 'sleep_$dateStr',
+      dateStr: dateStr,
+      hoursSlept: safeHours,
+      deepHours:
+          deepHours ?? double.parse((safeHours * 0.23).toStringAsFixed(2)),
+      remHours: remHours ?? double.parse((safeHours * 0.21).toStringAsFixed(2)),
+      sleepEfficiencyPct: sleepEfficiencyPct.clamp(40, 100),
+      hrvMs: hrvMs ?? (_activeTelemetry.value?.hrv ?? 64),
+      timestamp: DateTime.tryParse('${dateStr}T07:00:00') ?? DateTime.now(),
+    );
+
+    if (sleepRepository != null) {
+      await sleepRepository!.upsertSleepLog(log);
+    }
+
+    runInAction(() {
+      final idx = _sleepLogs.indexWhere((l) => l.dateStr == dateStr);
+      if (idx != -1) {
+        _sleepLogs[idx] = log;
+      } else {
+        _sleepLogs.add(log);
+      }
+      _sleepLogs.sort((a, b) => a.dateStr.compareTo(b.dateStr));
+      if (_sleepLogs.length > 14) {
+        _sleepLogs.removeRange(0, _sleepLogs.length - 14);
+      }
+      _recalculateSleepDebt();
+    });
+  }
+
+  Future<void> resetSleepLogsToDefault() async {
+    if (sleepRepository != null) {
+      await sleepRepository!.resetToDefaultSeed();
+      await loadSleepHistory();
+      return;
+    }
+
+    runInAction(() {
+      _sleepBaselineHours.value = SleepDebtCalculator.defaultBaselineHours;
+      _sleepLogs.clear();
+      _sleepLogs.addAll(SleepDebtCalculator.generateDefault14DayLogs());
+      _recalculateSleepDebt();
+    });
+  }
+
+  void _recalculateSleepDebt() {
+    _sleepDebtReport.value = SleepDebtCalculator.calculate(
+      logs: _sleepLogs.toList(),
+      baselineHours: _sleepBaselineHours.value,
+    );
   }
 
   void _startTelemetrySubscription() {
